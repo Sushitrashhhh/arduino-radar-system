@@ -1,0 +1,134 @@
+import processing.serial.*;
+import java.awt.event.KeyEvent;
+import java.io.IOException;
+
+Serial myPort;
+
+String angle = "";
+String distance = "";
+String data = "";
+
+float pixsDistance;
+int iAngle, iDistance;
+int index1 = 0;
+
+PFont orcFont;
+
+void setup() {
+  size(1366, 768);
+  smooth();
+
+  myPort = new Serial(this, "COM3", 9600); // change COM port if needed
+  myPort.bufferUntil('.');
+}
+
+void draw() {
+  fill(98, 245, 31);
+  noStroke();
+  fill(0, 4);
+  rect(0, 0, width, height - height * 0.065);
+
+  fill(98, 245, 31);
+
+  drawRadar();
+  drawLine();
+  drawObject();
+  drawText();
+}
+
+void serialEvent(Serial myPort) {
+  data = myPort.readStringUntil('.');
+  if (data == null) return;
+
+  data = data.substring(0, data.length() - 1);
+
+  index1 = data.indexOf(",");
+
+  angle = data.substring(0, index1);
+  distance = data.substring(index1 + 1);
+
+  iAngle = int(angle);
+  iDistance = int(distance);
+}
+
+void drawRadar() {
+  pushMatrix();
+  translate(width / 2, height - height * 0.074);
+  noFill();
+  strokeWeight(2);
+  stroke(98, 245, 31);
+
+  arc(0, 0, width * 0.875, width * 0.875, PI, TWO_PI);
+  arc(0, 0, width * 0.73, width * 0.73, PI, TWO_PI);
+  arc(0, 0, width * 0.58, width * 0.58, PI, TWO_PI);
+  arc(0, 0, width * 0.43, width * 0.43, PI, TWO_PI);
+
+  line(-width / 2, 0, width / 2, 0);
+
+  for (int angle = 30; angle <= 150; angle += 30) {
+    line(0, 0,
+         (-width / 2) * cos(radians(angle)),
+         (-width / 2) * sin(radians(angle)));
+  }
+
+  popMatrix();
+}
+
+void drawObject() {
+  pushMatrix();
+  translate(width / 2, height - height * 0.074);
+  strokeWeight(9);
+  stroke(255, 10, 10);
+
+  pixsDistance = iDistance * ((height - height * 0.1666) * 0.025);
+
+  if (iDistance < 40) {
+    line(pixsDistance * cos(radians(iAngle)),
+         -pixsDistance * sin(radians(iAngle)),
+         (width - width * 0.505) * cos(radians(iAngle)),
+         -(width - width * 0.505) * sin(radians(iAngle)));
+  }
+
+  popMatrix();
+}
+
+void drawLine() {
+  pushMatrix();
+  strokeWeight(9);
+  stroke(30, 250, 60);
+  translate(width / 2, height - height * 0.074);
+
+  line(0, 0,
+       (height - height * 0.12) * cos(radians(iAngle)),
+       -(height - height * 0.12) * sin(radians(iAngle)));
+
+  popMatrix();
+}
+
+void drawText() {
+  pushMatrix();
+
+  float infoBarY = height - height * 0.065;
+  float infoBarHeight = height * 0.065;
+
+  fill(0);
+  noStroke();
+  rect(0, infoBarY, width, infoBarHeight);
+
+  fill(98, 245, 31);
+  textSize(25);
+  textAlign(LEFT);
+
+  text("RADAR", 20, infoBarY + 30);
+  text("Angle: " + iAngle + "°", width / 2 - 100, infoBarY + 30);
+
+  text("Distance: ", width / 2 + 50, infoBarY + 30);
+
+  if (iDistance < 40) {
+    text(iDistance + " cm", width / 2 + 170, infoBarY + 30);
+  } else {
+    text("Out of Range", width / 2 + 170, infoBarY + 30);
+  }
+
+  popMatrix();
+}
